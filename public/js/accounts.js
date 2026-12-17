@@ -18,8 +18,8 @@
       function calc() {
         const r = Calc.accounts({ money_dropped: App.readNum(money), expenses: App.readNum(exp), price: App.readNum(price) }, d.results.treasury, surplus);
         App.clear(out).append(
-          k('الباقي', fmt(r.rest), ' − '),
-          k('المطلوب', fmt(r.required), '', 'gold'),
+          k('الباقي', fmt(r.rest), '  '),
+          k('المطلوب', fmt(r.required), '', ''),
           k('الخزنة (الصافي)', fmt(r.treasury), ''),
           k('الزيادة بالجرام', fmt(r.surplus_grams), '', signCls(r.surplus_grams)),
           k('صافي الربح', fmt(r.net_profit), '   ', signCls(r.net_profit)),

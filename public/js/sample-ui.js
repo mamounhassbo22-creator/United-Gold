@@ -131,7 +131,7 @@
   App.rejectSample = (s) => new Promise((resolve) => {
     const reason = h('textarea', { placeholder: 'سبب الرفض (اختياري)', maxlength: '500' });
     let result = false;
-    const mod = App.modal(`رفض العينة رقم ${s.number}`, h('div', null,
+    const mod = App.modal(`رفض الششنة رقم ${s.number}`, h('div', null,
       h('p', { class: 'muted', style: 'margin-top:0' }, 'لن تنتقل العينة إلى الخزنة، وستُسجَّل كمرفوضة.'), h('label', { class: 'f' }, 'سبب الرفض'), reason), {
       onClose: () => resolve(result),
       footer: [App.btn('تأكيد الرفض', 'bad', async (ev) => {
@@ -162,7 +162,7 @@
     const done = () => { mod.close(); if (onChange) onChange(); App.refreshBadges(); };
     const foot = [];
     if (s.status === 'waiting' && App.can('review')) {
-      foot.push(App.btn('موافقة', 'ok', async () => { if (await App.approveSample(s)) done(); }, 'check'));
+      foot.push(App.btn('استلام', 'ok', async () => { if (await App.approveSample(s)) done(); }, 'check')); //شاشة العرض البتجي ف القائمة
       foot.push(App.btn('رفض', 'bad', async () => { if (await App.rejectSample(s)) done(); }, 'x'));
     }
     if (s.status === 'rejected' && App.can('review'))
@@ -171,10 +171,10 @@
     if (canEdit) foot.push(App.btn('تعديل', 'ghost', () => { mod.close(); App.editSample(s, onChange); }, 'edit'));
     if (App.can('admin') && s.status !== 'approved')
       foot.push(App.btn('حذف', 'ghost', async () => {
-        if (!(await App.confirm('حذف العينة', `هل تريد حذف العينة رقم ${s.number} نهائياً؟`, 'حذف'))) return;
+        if (!(await App.confirm('حذف الششنة', `هل تريد حذف الششنة رقم ${s.number} نهائياً؟`, 'حذف'))) return;
         try { const r = await App.api('DELETE', `/samples/${s.number}`); App.toast(r.message, 'info'); done(); } catch (e) { App.fail(e); }
       }, 'trash'));
-    const mod = App.modal(`العينة رقم ${s.number}`, body, { footer: foot, wide: true });
+    const mod = App.modal(`الجدول رقم ${s.number}`, body, { footer: foot, wide: true });
   };
 
   App.editSample = (s, onChange) => {

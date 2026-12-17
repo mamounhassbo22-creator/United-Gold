@@ -2,7 +2,7 @@
   
   "name": "uni-samples-system",
   "version": "1.0.0",
-  "description": "نظام إدارة العينات والخزنة والموردين والحسابات (بديل ملف uni.xlsx)",
+  "description": "نظام إدارة الخزنة والموردين والحسابات (بديل ملف uni.xlsx)",
   "private": true,
   "engines": { "node": ">=22.13" },
   "scripts": {
