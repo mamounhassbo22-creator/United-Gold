@@ -1,0 +1,12 @@
+{
+  
+  "name": "uni-samples-system",
+  "version": "1.0.0",
+  "description": "نظام إدارة العينات والخزنة والموردين والحسابات (بديل ملف uni.xlsx)",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node --no-warnings server/index.js",
+    "test": "node --no-warnings --test tests/*.test.js"
+  }
+}
