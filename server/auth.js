@@ -5,7 +5,7 @@ const ROLES = {
   admin: 'مدير النظام',
   receiver: 'موظف استلام',
   reviewer: 'مراجع',
-  accountant: 'محاسب',
+  accountant: 'say',
   viewer: 'مشاهدة فقط',
 };
 
