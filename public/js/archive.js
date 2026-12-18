@@ -35,7 +35,7 @@
       App.clear(root).append(
         h('div', { class: 'card' },
           h('div', { class: 'card-head' }, h('h2', null, 'إنهاء اليوم وبدء بيانات جديدة')),
-          h('p', { style: 'margin-top:0' }, 'عند الانتهاء من عمل اليوم، اضغط الزر: يُصدَّر كل شيء إلى Excel ويُحفَظ في الأرشيف أدناه، ثم تختفي البيانات القديمة من الشاشات وتبدأ بيانات جديدة (رقم العينة من 1). أسماء الموردين والمستخدمون تبقى كما هي.'),
+          h('p', { style: 'margin-top:0' }, 'البيانات بتتصدر لي ملف الاكسيل. أسماء الموردين والمستخدمون تبقى كما هي.'),
           h('div', { class: 'grid cols-auto', style: 'margin-bottom:14px' },
             h('div', { class: 'kpi' }, h('div', { class: 'l' }, 'عينات حالية'), h('div', { class: 'v num' }, c.readings), h('small', null, `في ${c.samples} قائمة`)),
             h('div', { class: 'kpi ' + (c.waiting ? 'bad' : '') }, h('div', { class: 'l' }, 'منتظرة (يجب إنهاؤها)'), h('div', { class: 'v num' }, c.waiting_readings), h('small', null, `في ${c.waiting} قائمة`))),

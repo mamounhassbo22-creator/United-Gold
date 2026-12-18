@@ -5,7 +5,7 @@
   // سالب ⇒ «له»  |  موجب ⇒ «عليه»  (العرض فقط، الحساب كما هو)
   const owe = (v) => (v < 0 ? `له ${fmt(-v)}` : v > 0 ? `عليه ${fmt(v)}` : fmt(0));
 
-  // تنسيق تبويبات الموردين — داخل الملف حتى لا يعتمد على ملف CSS
+  // تنسيق تبويبات وردين — داخل الملف حتى لا يعتمد على ملف CSS
   if (!document.getElementById('sup-tabs-css')) {
     const st = document.createElement('style'); st.id = 'sup-tabs-css';
     st.textContent = `.sup-tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
@@ -51,7 +51,7 @@
       function drawEditor() {
         App.clear(editor);
         if (!data.suppliers.length) {
-          return editor.append(h('div', { class: 'card empty' }, canEdit ? 'لا يوجد موردون بعد — اضغط «مورد جديد» للبدء' : 'لا يوجد موردون بعد'));
+          return editor.append(h('div', { class: 'card empty' }, canEdit ? '  ماف اي زول شال قروش الليلة  ' : '  '));
         }
         if (!data.suppliers.some((x) => x.id === selected)) selected = data.suppliers[0].id;
         editor.append(supplierCard(data.suppliers.find((x) => x.id === selected)));
@@ -124,7 +124,7 @@
         const k = (l, v, cls, f) => h('div', { class: 'kpi ' + (cls || '') }, h('div', { class: 'l' }, l), h('div', { class: 'v num' }, v), f ? h('span', { class: 'formula' }, f) : null);
         const calc = () => {
           const r = Calc.suppliersBottom(App.readNum(money), App.readNum(price), data.total_owed);
-          App.clear(out).append(k('بضاعة', fmt(r.goods), 'gold', 'قروش نزلت ÷ السعر'), k('إجمالي الموردين (له / عليه)', owe(data.total_owed), '', 'مجموع «جملة المطلوب» لكل الموردين'),
+          App.clear(out).append(k('بضاعة', fmt(r.goods), 'gold', ' '), k('إجمالي الموردين (له / عليه)', owe(data.total_owed), '', 'مجموع «جملة المطلوب» لكل الموردين'),
             k('متبقي خزنة', fmt(r.remainingTreasury), 'ok', 'بضاعة − إجمالي له'));
         };
         [money, price].forEach((i) => i.addEventListener('input', calc)); calc();
@@ -133,10 +133,10 @@
           try { const r = await App.api('PUT', '/suppliers-settings', { money_dropped: App.readNum(money), price: App.readNum(price)}); data = r; App.toast(r.message); drawTabs(); drawBottom(); }
           catch (er) { App.fail(er); } finally { b.disabled = false; }
         }, 'save');
-        App.clear(bottom).append(h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', null, 'قروش نزلت / السعر / بضاعة / متبقي خزنة')),
+        App.clear(bottom).append(h('div', { class: 'card' }, h('div', { class: 'card-head' }, h('h2', null, 'تفاصيل الشيك ')),
           h('div', { class: 'field-row' }, h('div', null, h('label', { class: 'f' }, 'قروش نزلت'), money), h('div', null, h('label', { class: 'f' }, 'السعر'), price)),
           out,
-          h('h3', { style: 'margin:18px 0 10px;font-size:15px' }, 'الوارد (من الخزنة)'),
+          h('h3', { style: 'margin:18px 0 10px;font-size:15px' }, 'خزنة الدهب '),
           h('div', { class: 'grid cols-auto' }, k('الوزن (القائم)', fmt(data.incoming.gross), 'gold'), k('صافي الوزن', fmt(data.incoming.net), 'ok')),
           canEdit ? h('div', { class: 'toolbar', style: 'margin-top:14px' }, save) : null));
       }

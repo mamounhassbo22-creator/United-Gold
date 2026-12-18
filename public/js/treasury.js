@@ -3,9 +3,9 @@
   const { h, fmt, fmtDate } = App;
 
   App.pages.treasury = {
-    title: 'الخزنة', icon: 'vault',
+    title: 'خزنة الدهب', icon: 'vault',
     async render(root) {
-      const q = h('input', { type: 'search', placeholder: 'بحث برقم العينة', 'aria-label': 'بحث برقم العينة' });
+      const q = h('input', { type: 'search', placeholder: 'بحث برقم الششنة', 'aria-label': 'بحث برقم الششنة' });
       const sumBox = h('div', { class: 'grid cols-3', style: 'margin-bottom:20px' });
       const tableBox = h('div');
       const burnBox = h('div');
@@ -19,7 +19,7 @@
       }
       function drawTable() {
         App.clear(tableBox).append(App.sampleTable(state.samples.map((s) => s), {
-          onOpen: (s) => App.showSample(s.number, load), empty: q.value ? 'لا توجد نتيجة لهذا الرقم' : 'لا توجد عينات معتمدة بعد — تظهر هنا بعد الموافقة عليها من قسم الانتظار',
+          onOpen: (s) => App.showSample(s.number, load), empty: q.value ? 'لا توجد نتيجة لهذا الرقم' : 'لا توجد ششن مستلمة  بعد — تظهر هنا بعد الاستلام عليها من قسم الانتظار',
         }));
         // عمود تاريخ الاعتماد: نضيفه كسطر معلومات تحت الجدول عبر العنوان
       }
@@ -35,14 +35,14 @@
         function calc() {
           const r = Calc.burn(gross, net, App.readNum(w), App.readNum(c));
           App.clear(out).append(
-            cell('الصافي بعد الحريق', r.burn_net === null || !r.has_inputs ? '—' : fmt(r.burn_net), 'الوزن × العيار ÷ 875'),
-            cell('الزيادة', fmt(r.surplus), 'صافي الحريق − صافي الخزنة', r.surplus > 0 ? 'ok' : r.surplus < 0 ? 'bad' : ''),
-            cell('فرقة النار', fmt(r.fire_loss), 'الوزن القائم − الوزن بعد الحريق', 'gold'),
-            cell('العيار المتوقع', fmt(r.expected_caliber), 'الصافي × 875 ÷ الوزن القائم'),
-            cell('الزيادة في الأسهم', fmt(r.shares_surplus), 'العيار بعد الحريق − العيار المتوقع'));
+            cell('الصافي بعد الحريق', r.burn_net === null || !r.has_inputs ? '—' : fmt(r.burn_net), ' '),
+            cell('الزيادة', fmt(r.surplus), '', r.surplus > 0 ? 'ok' : r.surplus < 0 ? 'bad' : ''),
+            cell('فرقة النار', fmt(r.fire_loss), '', 'gold'),
+            cell('العيار المتوقع', fmt(r.expected_caliber), '   '),
+            cell('الزيادة في الأسهم', fmt(r.shares_surplus), '   '));
         }
         w.addEventListener('input', calc); c.addEventListener('input', calc);
-        const save = App.btn('حفظ تفاصيل الحريق', 'ok', async (e) => {
+        const save = App.btn('حفظ ', 'ok', async (e) => {
           const b = e.currentTarget; b.disabled = true;
           try { const r = await App.api('PUT', '/treasury/burn', { weight: App.readNum(w), caliber: App.readNum(c) }); state = { ...state, burn: r.burn }; App.toast(r.message); }
           catch (er) { App.fail(er); } finally { b.disabled = false; }
@@ -64,7 +64,7 @@
 
       App.clear(root).append(sumBox,
         h('div', { class: 'card' },
-          h('div', { class: 'card-head' }, h('h2', { class: 'grow' }, 'سجل الخزنة (العينات المعتمدة فقط)'), App.exportBtn('treasury')),
+          h('div', { class: 'card-head' }, h('h2', { class: 'grow' }, 'سجل الخزنة (العينات المستلمة فقط)'), App.exportBtn('treasury')),
           h('div', { class: 'toolbar' }, q, App.btn('تحديث', 'ghost sm', load, 'refresh')), tableBox), burnBox);
       await load();
     },

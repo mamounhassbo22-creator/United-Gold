@@ -28,7 +28,7 @@
           },
         });
         parts.push(h('div', { class: 'card' },
-          h('div', { class: 'card-head' }, h('h2', { class: 'grow' }, 'استلام عينة جديدة'), nextBadge),
+          h('div', { class: 'card-head' }, h('h2', { class: 'grow' }, 'استلام ششنة جديدة'), nextBadge),
           h('p', { class: 'muted', style: 'margin:0 0 12px' }, 'العمود بزيد تلقائي م تهبش  (لو داير تنزل عينة اكتب 0 ف محل السبيكة)؛ '),
           form));
       } else {

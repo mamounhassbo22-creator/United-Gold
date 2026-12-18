@@ -6,7 +6,7 @@
   const ORDER = ['dashboard', 'receive', 'waiting', 'treasury', 'suppliers', 'accounts', 'archive', 'admin'];
 
   // شعار U مبسّط بألوان United Gold
-  const LOGO = `<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 5c3 0 5 2 5 5v8c0 3 2 5 5 5s5-2 5-5V8c0-2 1-4 4-4" fill="none" stroke="#f7e400" stroke-width="5" stroke-linecap="round"/><path d="M16 27c4 0 8-2 10-5" fill="none" stroke="#e8604a" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+  const LOGO = `<img src="/img/logo.svg" alt="UNITED GOLD" style="width:100%;height:100%;object-fit:contain">`;
 
   function loginScreen(msg) {
     const user = h('input', { type: 'text', autocomplete: 'username', dir: 'ltr', 'aria-label': 'اسم المستخدم', placeholder: 'اسم المستخدم' });
@@ -18,8 +18,9 @@
       catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
     };
     App.clear(root).append(h('div', { class: 'login-wrap' }, h('form', { class: 'login-card', onsubmit: go },
-      h('div', { class: 'logo', html: LOGO.replace('width="26" height="26"', 'width="40" height="40"') }),
-      h('h1', null, 'UNITED GOLD'), h('p', { class: 'muted' }, 'نظام العينات والخزنة — تسجيل الدخول'),
+      h('div', { class: 'logo', html: LOGO }),
+     h('h1', null, 'UNITED GOLD'), h('p', { class: 'muted' }, 'مرحبا بك في المتحدة قولد   — تسجيل الدخول'),
+        
       h('label', { class: 'f' }, 'اسم المستخدم'), user, h('div', { style: 'height:12px' }), h('label', { class: 'f' }, 'كلمة المرور'), pass, err,
       h('button', { class: 'btn gold', type: 'submit' }, 'دخول'))));
     user.focus();
@@ -46,7 +47,7 @@
     });
     App.clear(root).append(h('div', { class: 'shell' },
       h('aside', { class: 'sidebar' },
-        h('div', { class: 'brand' }, h('div', { class: 'logo', html: LOGO }), h('div', null, h('b', { html: 'UNITED <i>GOLD</i>' }), h('small', null, 'نظام العينات والخزنة'))),
+        h('div', { class: 'brand' }, h('div', { class: 'logo', html: LOGO })),
         nav,
         h('div', { class: 'me' }, h('b', null, App.me.full_name), h('span', null, App.me.role_ar),
           h('div', { class: 'row' }, h('button', { type: 'button', onclick: changePassword }, 'كلمة المرور'),
@@ -105,7 +106,7 @@
       App.me = { ...me.user, default_password: me.default_password }; App.perms = me.perms;
     } catch (e) { return loginScreen(); }
     shell();
-    if (App.me.default_password) setTimeout(() => App.toast('⚠ كلمة المرور الافتراضية قيد الاستخدام — غيّرها من زر «كلمة المرور»', 'info'), 600);
+    if (App.me.default_password) setTimeout(() => App.toast('⚠ حبابك وصلت دار مالي  ', 'info'), 600);
     App.route();
   }
   start();

@@ -35,7 +35,7 @@
             if (busy) return; lock(true);
             if (await App.approveSample(s)) { tr.classList.add('removing'); detail.remove(); setTimeout(() => { tr.remove(); load(); }, 350); }
             else { lock(false); load(); }
-          }, 'check', { title: 'اعتماد العينة ونقلها إلى الخزنة' });
+          }, 'check', { title: 'اعتماد الششنة ونقلها إلى الخزنة' });
           const noBtn = App.btn('رفض', 'bad sm act', async () => {
             if (busy) return; lock(true);
             if (await App.rejectSample(s)) { tr.classList.add('removing'); detail.remove(); setTimeout(() => { tr.remove(); load(); }, 350); }
