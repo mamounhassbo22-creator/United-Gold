@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  const MIN_ROWS = 3;   // عدد صفوف الجدول عند البداية، والزيادة بزر «إضافة صف»
   const { h, fmt } = App;
   // سالب ⇒ «له»  |  موجب ⇒ «عليه»  (العرض فقط، الحساب كما هو)
   const owe = (v) => (v < 0 ? `له ${fmt(-v)}` : v > 0 ? `عليه ${fmt(v)}` : fmt(0));
@@ -28,7 +29,6 @@
       const editor = h('div', { class: 'sup-one' });
       const bottom = h('div');
       const canEdit = App.can('finance');
-
       const drawTabs = () => {
         App.clear(tabs);
         data.suppliers.forEach((sp) => tabs.append(h('button', { type: 'button', class: 'sup-tab' + (sp.id === selected ? ' on' : ''),
@@ -60,7 +60,7 @@
       function supplierCard(sup) {
         const rows = [];
         const tbody = h('tbody');
-        const name = h('input', { type: 'text', value: sup.name, placeholder: sup.draft ? `مورد ${sup.draft}` : '', maxlength: '80', 'aria-label': 'اسم المورد', readonly: !canEdit, oninput: () => { dirty = true; } });
+        const name = h('input', { type: 'text', value: sup.name, maxlength: '80', 'aria-label': 'اسم المورد', readonly: !canEdit, oninput: () => { dirty = true; } });
         const totalReq = h('td', { class: 'n c' }), totalRem = h('td', { class: 'n c' });
         const ro = !canEdit;
 
@@ -80,17 +80,21 @@
           r.tr = h('tr', null, h('td', { class: 'c muted' }, rows.length + 1), h('td', null, r.chk), h('td', null, r.price), r.req, h('td', null, r.recv), r.left);
           rows.push(r); tbody.append(r.tr);
         }
-        sup.rows.forEach(addRow);
+        // نعرض الصفوف المستعملة فقط (بدون الفارغة في الآخر) وبحد أدنى 3 صفوف
+        let used = sup.rows.length;
+        while (used > MIN_ROWS && !(sup.rows[used - 1].check_amount || sup.rows[used - 1].price || sup.rows[used - 1].received)) used--;
+        sup.rows.slice(0, used).forEach(addRow);
+        while (rows.length < MIN_ROWS) addRow();
         recalc();
 
         const save = App.btn('حفظ الجدول', 'ok', async (e) => {
           const b = e.currentTarget; b.disabled = true;
           try {
-            const nm = name.value.trim() || (sup.draft ? `مورد ${sup.draft}` : '');
+            const nm = name.value.trim();
             let sid = sup.id;
             if (sid == null) { const c = await App.api('POST', '/suppliers', { name: nm }); sid = c.created_id; }
             const r = await App.api('PUT', `/suppliers/${sid}`, { name: nm, rows: rows.map((x) => ({ check_amount: App.readNum(x.chk), price: App.readNum(x.price), received: App.readNum(x.recv) })) });
-            data = r; dirty = false; App.toast(r.message); drawAll();
+            data = r; dirty = false; selected = sid; App.toast(r.message); drawAll();
           } catch (er) { App.fail(er); } finally { b.disabled = false; }
         }, 'save');
 
@@ -106,7 +110,7 @@
           h('div', { class: 'toolbar', style: 'margin-top:12px' },
             canEdit ? App.btn('إضافة صف', 'ghost sm', () => { addRow(); dirty = true; rows[rows.length - 1].chk.focus(); }, 'plus') : null,
             canEdit ? save : null,
-            h('span', { class: 'formula muted' }, '     (سالب = له ، موجب = عليه)')),
+            h('span', { class: 'formula muted' }, 'مطلوب = شيك ÷ السعر   |   الباقي = مطلوب − استلام (سالب = له ، موجب = عليه)')),
           !canEdit ? h('p', { class: 'muted' }, 'التعديل متاح للمحاسب والمدير فقط.') : null);
         card.prepend(h('span', { class: 'supname hidden' }, sup.name));
         return card;
@@ -120,8 +124,8 @@
         const k = (l, v, cls, f) => h('div', { class: 'kpi ' + (cls || '') }, h('div', { class: 'l' }, l), h('div', { class: 'v num' }, v), f ? h('span', { class: 'formula' }, f) : null);
         const calc = () => {
           const r = Calc.suppliersBottom(App.readNum(money), App.readNum(price), data.total_owed);
-          App.clear(out).append(k('بضاعة', fmt(r.goods), 'gold', '   '), k('إجمالي الموردين  ', owe(data.total_owed), '', ' '),
-            k('متبقي خزنة', fmt(r.remainingTreasury), 'ok', ' '));
+          App.clear(out).append(k('بضاعة', fmt(r.goods), 'gold', 'قروش نزلت ÷ السعر'), k('إجمالي الموردين (له / عليه)', owe(data.total_owed), '', 'مجموع «جملة المطلوب» لكل الموردين'),
+            k('متبقي خزنة', fmt(r.remainingTreasury), 'ok', 'بضاعة − إجمالي له'));
         };
         [money, price].forEach((i) => i.addEventListener('input', calc)); calc();
         const save = App.btn('حفظ', 'ok', async (e) => {
