@@ -106,7 +106,7 @@
       App.me = { ...me.user, default_password: me.default_password }; App.perms = me.perms;
     } catch (e) { return loginScreen(); }
     shell();
-    if (App.me.default_password) setTimeout(() => App.toast('⚠ كلمة المرور الافتراضية قيد الاستخدام — غيّرها من زر «كلمة المرور»', 'info'), 600);
+    if (App.me.default_password) setTimeout(() => App.toast('⚠ حبابك  في دار مالي ', 'info'), 600);
     App.route();
   }
   start();

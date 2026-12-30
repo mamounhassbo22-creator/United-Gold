@@ -3,7 +3,7 @@
   const { h, fmt, icon } = App;
 
   App.pages.accounts = {
-    title: 'الحسابات', icon: 'calc',
+    title: 'خزنة الكاش', icon: 'calc',
     async render(root) {
       const d = await App.api('GET', '/accounts');
       const canEdit = App.can('finance');
