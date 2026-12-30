@@ -1,5 +1,7 @@
 'use strict';
 const Calc = require('../public/js/calc.js');
+const BankakCalc = require('../public/js/bankak-calc.js');
+const IbokCalc = require('../public/js/ibok-calc.js');
 const auth = require('./auth');
 const { buildXlsx } = require('./xlsx');
 
@@ -143,14 +145,66 @@ function suppliersData(db) {
 }
 
 function accountsData(db) {
-  const inp = {};
-  for (const k of ['money_dropped', 'expenses', 'price']) {
-    const v = db.getSetting('acc_' + k);
-    inp[k] = Calc.isSet(v) ? Number(v) : null;
-  }
+  // «قروش نزلت» و«السعر» مشتركان مع قسم الموردين (نفس القيمة في الشاشتين)
+  const pick = (...keys) => { for (const k of keys) { const v = db.getSetting(k); if (Calc.isSet(v)) return Number(v); } return null; };
+  const inp = {
+    money_dropped: pick('sup_money_dropped', 'acc_money_dropped'),
+    price: pick('sup_price', 'acc_price'),
+    expenses: pick('acc_expenses'),
+  };
   const t = treasuryData(db);
   const res = Calc.accounts(inp, t.summary.net, t.burn.results.surplus);
   return { inputs: inp, results: res };
+}
+
+/* ---------- قائمة بنكك: القروش النزلت + التحويلات + جداول العملاء (تُحفظ كوحدة واحدة في الإعدادات) ---------- */
+const BANKAK_COLS = ['date', 'desc', 'to', 'ref', 'amount', 'note'];   // أعمدة جدول العميل (+ عمود الرقم التلقائي = 7)
+function bankakData(db) {
+  let st = {};
+  try { st = JSON.parse(db.getSetting('bankak_state') || '{}'); } catch (_) { st = {}; }
+  const state = { money_dropped: st.money_dropped ?? null, transfers: st.transfers || [], customers: st.customers || [] };
+  return { state, summary: BankakCalc.compute(state) };
+}
+function bankakClean(body) {
+  const money = numField(body.money_dropped, 'القروش النزلت', { min: 0 });
+  if (!Array.isArray(body.transfers) || body.transfers.length > 3000) throw bad('بيانات التحويلات غير صالحة');
+  if (!Array.isArray(body.customers) || body.customers.length > 500) throw bad('بيانات العملاء غير صالحة');
+  const transfers = body.transfers.map((t, i) => ({ amount: numField(t.amount, `مبلغ التحويل (صف ${i + 1})`, { min: 0 }), note: str(t.note, 200) }))
+    .filter((t) => t.amount !== null || t.note);
+  const customers = body.customers.map((c, ci) => {
+    const name = str(c.name, 80);
+    if (!name) throw bad(`اسم العميل رقم ${ci + 1} مطلوب`);
+    if (!Array.isArray(c.rows) || c.rows.length > 3000) throw bad('بيانات جدول العميل غير صالحة');
+    const rows = c.rows.map((r, i) => ({
+      date: str(r.date, 10), desc: str(r.desc, 200), to: str(r.to, 120), ref: str(r.ref, 80),
+      amount: numField(r.amount, `مبلغ العميل ${name} (صف ${i + 1})`, { min: 0 }), note: str(r.note, 200),
+    })).filter((r) => BANKAK_COLS.some((k) => r[k] !== null && r[k] !== ''));
+    const id = Number.isInteger(c.id) && c.id > 0 ? c.id : null;
+    return { id, name, rows };
+  });
+  const seen = new Set();
+  for (const c of customers) {
+    if (c.id && !seen.has(c.id)) { seen.add(c.id); continue; }
+    c.id = null;
+  }
+  let nextId = 1;
+  for (const c of customers) if (!c.id) { while (seen.has(nextId)) nextId++; c.id = nextId; seen.add(nextId); }
+  return { money_dropped: money, transfers, customers };
+}
+
+/* ---------- قائمة ibok: القروش النزلت + جدول تحويلات واحد ---------- */
+function ibokData(db) {
+  let st = {};
+  try { st = JSON.parse(db.getSetting('ibok_state') || '{}'); } catch (_) { st = {}; }
+  const state = { money_dropped: st.money_dropped ?? null, transfers: st.transfers || [] };
+  return { state, summary: IbokCalc.compute(state) };
+}
+function ibokClean(body) {
+  const money = numField(body.money_dropped, 'القروش النزلت', { min: 0 });
+  if (!Array.isArray(body.transfers) || body.transfers.length > 5000) throw bad('بيانات التحويلات غير صالحة');
+  const transfers = body.transfers.map((t, i) => ({ amount: numField(t.amount, `المبلغ (صف ${i + 1})`, { min: 0 }), note: str(t.note, 200) }))
+    .filter((t) => t.amount !== null || t.note);
+  return { money_dropped: money, transfers };
 }
 
 function dashboardData(db) {
@@ -158,9 +212,16 @@ function dashboardData(db) {
   for (const r of db.all('SELECT status, COUNT(*) n FROM samples GROUP BY status')) c[r.status] = r.n;
   const it = {};   // عدد القراءات (الصفوف المُدخلة) لكل حالة
   for (const r of db.all('SELECT s.status, COUNT(i.id) n FROM samples s JOIN sample_items i ON i.sample_id = s.id GROUP BY s.status')) it[r.status] = r.n;
+  // التصنيف: قراءة وزنها (الوزن) = 0 ⇒ «عينة»، وأي قراءة فيها وزن ⇒ «ششنة»
+  const kd = { waiting: { shishan: 0, samples: 0 }, approved: { shishan: 0, samples: 0 }, rejected: { shishan: 0, samples: 0 } };
+  for (const r of db.all('SELECT s.status, SUM(CASE WHEN i.weight > 0 THEN 1 ELSE 0 END) sh, SUM(CASE WHEN i.weight > 0 THEN 0 ELSE 1 END) sm FROM samples s JOIN sample_items i ON i.sample_id = s.id GROUP BY s.status')) {
+    if (kd[r.status]) { kd[r.status].shishan = r.sh || 0; kd[r.status].samples = r.sm || 0; }
+  }
+  kd.received = { shishan: kd.waiting.shishan + kd.approved.shishan + kd.rejected.shishan, samples: kd.waiting.samples + kd.approved.samples + kd.rejected.samples };
   const t = treasuryData(db);
   const waiting = c.waiting || 0, approved = c.approved || 0, rejected = c.rejected || 0;
   return {
+    kinds: kd,
     received: waiting + approved + rejected, waiting, approved, rejected,   // عدد القوائم
     items: { received: (it.waiting || 0) + (it.approved || 0) + (it.rejected || 0), waiting: it.waiting || 0, approved: it.approved || 0, rejected: it.rejected || 0 },   // عدد القراءات
     treasury_gross: t.summary.gross, treasury_net: t.summary.net,
@@ -454,13 +515,50 @@ function createRoutes(db) {
     return { ...suppliersData(db), message: `تم حذف المورد: ${s.name}` };
   });
 
+  /* --- بنكك --- */
+  route('GET', '/api/bankak', 'auth', () => bankakData(db));
+  route('PUT', '/api/bankak', 'finance', ({ user, body }) => {
+    const st = bankakClean(body);
+    db.setSetting('bankak_state', JSON.stringify(st));
+    const sm = BankakCalc.compute(st);
+    db.audit(user, 'bankak_update', 'bankak', null, `قروش ${st.money_dropped} / تحويلات ${sm.transfersTotal} / عملاء ${sm.customersTotal}`);
+    return { ...bankakData(db), message: 'تم حفظ بنكك' };
+  });
+
+  /* --- ibok --- */
+  route('GET', '/api/ibok', 'auth', () => ibokData(db));
+  route('PUT', '/api/ibok', 'finance', ({ user, body }) => {
+    const st = ibokClean(body);
+    db.setSetting('ibok_state', JSON.stringify(st));
+    const sm = IbokCalc.compute(st);
+    db.audit(user, 'ibok_update', 'ibok', null, `قروش ${st.money_dropped} / تحويلات ${sm.transfersTotal} / معاملات ${sm.count}`);
+    return { ...ibokData(db), message: 'تم حفظ ibok' };
+  });
+
+  /* --- التقارير: بنكك / ibok --- */
+  const REPORTS = { bankak: 'بنكك', ibok: 'ibok' };
+  const reportName = (n) => { if (!REPORTS[n]) throw new HttpError(404, 'تقرير غير موجود'); return n; };
+  const reportRows = (n) => { try { return JSON.parse(db.getSetting('report_' + n) || '[]'); } catch (_) { return []; } };
+  route('GET', '/api/reports/:name', 'auth', ({ params }) => ({ name: params.name, title: REPORTS[reportName(params.name)], rows: reportRows(params.name) }));
+  route('PUT', '/api/reports/:name', 'finance', ({ user, params, body }) => {
+    const n = reportName(params.name);
+    if (!Array.isArray(body.rows) || body.rows.length > 1000) throw bad('بيانات التقرير غير صالحة');
+    const rows = body.rows.map((r, i) => ({
+      date: String(r.date || '').slice(0, 10), note: String(r.note || '').slice(0, 200),
+      inflow: numField(r.inflow, `وارد (صف ${i + 1})`, { min: 0 }), outflow: numField(r.outflow, `منصرف (صف ${i + 1})`, { min: 0 }),
+    })).filter((r) => r.date || r.note || r.inflow || r.outflow);
+    db.setSetting('report_' + n, JSON.stringify(rows));
+    db.audit(user, 'report_update', 'report', null, `${REPORTS[n]}: ${rows.length} صف`);
+    return { name: n, title: REPORTS[n], rows, message: 'تم حفظ التقرير' };
+  });
+
   /* --- الحسابات --- */
   route('GET', '/api/accounts', 'auth', () => accountsData(db));
   route('PUT', '/api/accounts', 'finance', ({ user, body }) => {
     const m = numField(body.money_dropped, 'قروش نزلت', { min: 0 });
     const e = numField(body.expenses, 'منصرفات', { min: 0 });
     const p = numField(body.price, 'السعر', { min: 0 });
-    db.setSetting('acc_money_dropped', m); db.setSetting('acc_expenses', e); db.setSetting('acc_price', p);
+    db.setSetting('sup_money_dropped', m); db.setSetting('sup_price', p); db.setSetting('acc_expenses', e);   // مشتركة مع الموردين
     db.audit(user, 'accounts_update', 'accounts', null, `قروش ${m} / منصرفات ${e} / سعر ${p}`);
     return { ...accountsData(db), message: 'تم حفظ بيانات الحسابات' };
   });
@@ -586,7 +684,9 @@ function createRoutes(db) {
       db.run(`DELETE FROM sqlite_sequence WHERE name='samples'`);  // الترقيم يبدأ من 1
       db.run('DELETE FROM supplier_rows');
       for (const s of db.all('SELECT id FROM suppliers')) for (let i = 1; i <= 10; i++) db.run('INSERT INTO supplier_rows(supplier_id,position) VALUES(?,?)', s.id, i);
+      const bk = bankakData(db).state;
       db.run('DELETE FROM settings');
+      if (bk.customers.length) db.setSetting('bankak_state', JSON.stringify({ money_dropped: null, transfers: [], customers: bk.customers.map((c) => ({ id: c.id, name: c.name, rows: [] })) }));   // أسماء العملاء تبقى مثل الموردين
       // حذف سجل العمليات المرتبط بالأرشيف (محفوظ داخل الأرشيف وملف Excel) — لا يمس سجل المستخدمين
       let purged = 0;
       if (body.purge_log) purged = Number(db.run(`DELETE FROM audit_log WHERE ${RELATED_SQL}`).changes);

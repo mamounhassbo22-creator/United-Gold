@@ -3,7 +3,7 @@
   'use strict';
   const { h, icon } = App;
   const root = document.getElementById('app');
-  const ORDER = ['dashboard', 'receive', 'waiting', 'treasury', 'suppliers', 'accounts', 'archive', 'admin'];
+  const ORDER = ['dashboard', 'receive', 'waiting', 'treasury', 'suppliers', 'accounts', 'bankak', 'ibok', 'archive', 'admin'];
 
   // شعار U مبسّط بألوان United Gold
   const LOGO = `<img src="/img/logo.svg" alt="UNITED GOLD" style="width:100%;height:100%;object-fit:contain">`;
@@ -19,8 +19,7 @@
     };
     App.clear(root).append(h('div', { class: 'login-wrap' }, h('form', { class: 'login-card', onsubmit: go },
       h('div', { class: 'logo', html: LOGO }),
-     h('h1', null, 'UNITED GOLD'), h('p', { class: 'muted' }, 'مرحبا بك في المتحدة قولد   — تسجيل الدخول'),
-        
+      h('p', { class: 'muted' }, 'تسجيل الدخول'),
       h('label', { class: 'f' }, 'اسم المستخدم'), user, h('div', { style: 'height:12px' }), h('label', { class: 'f' }, 'كلمة المرور'), pass, err,
       h('button', { class: 'btn gold', type: 'submit' }, 'دخول'))));
     user.focus();
@@ -33,6 +32,7 @@
     const nav = h('nav', { class: 'nav', 'aria-label': 'التنقل الرئيسي' });
     visiblePages().forEach((k, i) => {
       const p = App.pages[k];
+      if (k === 'bankak' || k === 'ibok') { if (k === 'bankak' && App.reportsGroup) nav.append(App.reportsGroup()); return; }   // قائمة التقارير الفرعية
       if (k === 'archive') nav.append(h('div', { class: 'sep' }));
       nav.append(h('a', { href: '#/' + k, 'data-page': k }, h('span', { html: icon(p.icon, 20) }), h('span', null, p.title),
         k === 'waiting' ? h('span', { class: 'badge-count hidden', id: 'wait-badge' }, '0') : null));
@@ -106,7 +106,7 @@
       App.me = { ...me.user, default_password: me.default_password }; App.perms = me.perms;
     } catch (e) { return loginScreen(); }
     shell();
-    if (App.me.default_password) setTimeout(() => App.toast('⚠ حبابك وصلت دار مالي  ', 'info'), 600);
+    if (App.me.default_password) setTimeout(() => App.toast('⚠ كلمة المرور الافتراضية قيد الاستخدام — غيّرها من زر «كلمة المرور»', 'info'), 600);
     App.route();
   }
   start();
